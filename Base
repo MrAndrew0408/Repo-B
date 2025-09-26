@@ -1,0 +1,191 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct TPersona {
+    char Nombre[30];
+    char Estado[30];
+    char Tramite[30];
+    int id;
+
+    struct TPersona *anterior;
+    struct TPersona *siguiente;
+} TPersona;
+
+// Crear persona
+TPersona *crearPersona(char *nombre, char *estado, char *tramite, int id) 
+{
+    TPersona *persona = (TPersona*) malloc(sizeof(TPersona));
+    
+    if (persona == NULL) 
+    {
+        printf("No se pudo asignar memoria\n");
+        return NULL;
+    }
+    
+    strcpy(persona->Nombre, nombre);
+    strcpy(persona->Estado, estado);
+    strcpy(persona->Tramite, tramite);
+    persona->id = id;
+
+    persona->anterior = NULL;
+    persona->siguiente = NULL;
+
+    return persona;
+}
+
+// Insertar al inicio
+TPersona *insertarInicio(TPersona *cabeza, char *nombre, char *estado, char *tramite, int id) 
+{
+    TPersona *persona = crearPersona(nombre, estado, tramite, id);
+    
+    if (persona != NULL) 
+    {
+        persona->siguiente = cabeza;
+        if (cabeza != NULL) 
+        {
+            cabeza->anterior = persona;
+        }
+        cabeza = persona;
+    }
+    return cabeza;
+}
+
+// Mostrar lista
+void mostrarPersonas(TPersona *cabeza, char *titulo) 
+{
+    printf("\n=== %s ===\n", titulo);
+    if (cabeza == NULL) 
+    {
+        printf("Lista vacia\n");
+        return;
+    }
+    
+    TPersona *tmp = cabeza;
+    while (tmp != NULL) 
+    {
+        printf("ID: %d | Nombre: %s | Estado: %s | Tramite: %s\n",
+               tmp->id, tmp->Nombre, tmp->Estado, tmp->Tramite);
+        tmp = tmp->siguiente;
+    }
+}
+
+// Eliminar al inicio
+TPersona *eliminarPersona(TPersona *cabeza) {
+    if (cabeza == NULL) {
+        printf("La lista ya esta vacia\n");
+        return NULL;
+    }
+    TPersona *temp = cabeza;
+    cabeza = cabeza->siguiente;
+    if (cabeza != NULL) {
+        cabeza->anterior = NULL;
+    }
+    free(temp);
+    return cabeza;
+}
+
+TPersona *capturarPersona(TPersona *cabeza) 
+{
+    char nombre[30], estado[30], tramite[30];
+    int id;
+
+    printf("\nIngrese el ID: ");
+    scanf("%d", &id);
+    getchar(); 
+
+    printf("Ingrese el nombre: ");
+    fgets(nombre, sizeof(nombre), stdin);
+    nombre[strcspn(nombre, "\n")] = '\0';
+
+    printf("Ingrese el estado (Normal o Preferente): ");
+    fgets(estado, sizeof(estado), stdin);
+    estado[strcspn(estado, "\n")] = '\0';
+
+    printf("Ingrese el tramite: ");
+    fgets(tramite, sizeof(tramite), stdin);
+    tramite[strcspn(tramite, "\n")] = '\0';
+
+    // Insertar en la lista
+    cabeza = insertarInicio(cabeza, nombre, estado, tramite, id);
+
+    return cabeza;
+}
+
+//Dividir la lista en dos bandos diferentes de acuerdo a normal y preferente, y al final mostrar ambas listas
+//Debe asignar memoria para las nuevas listas
+void dividirListas(TPersona *general, TPersona **listaNormal, TPersona **listaPreferente) {
+    TPersona *tmp = general;
+    while (tmp != NULL) 
+    {
+        //mientras la lista no este vacia
+        //TPersona *insertarInicio             (TPersona *cabeza, char *nombre, char *estado, char *tramite, int id)
+        if (strcmp(tmp->Estado, "Normal") == 0) 
+        {
+            *listaNormal = insertarInicio(*listaNormal, tmp->Nombre, tmp->Estado, tmp->Tramite, tmp->id);
+        } 
+        else 
+            if (strcmp(tmp->Estado, "Preferente") == 0) 
+            {
+                *listaPreferente = insertarInicio(*listaPreferente, tmp->Nombre, tmp->Estado, tmp->Tramite, tmp->id);
+            }
+        tmp = tmp->siguiente;
+    }
+}
+
+int main() {
+    TPersona *general = NULL;
+    TPersona *listaNormal = NULL;
+    TPersona *listaPreferente = NULL;
+
+    int opcion;
+    do {
+        printf("\n--- MENU ---\n");
+        printf("1. Capturar persona\n");
+        printf("2. Mostrar lista general\n");
+        printf("3. Dividir en Normal y Preferente\n");
+        printf("4. Mostrar listas separadas\n");
+        printf("5. Eliminar primera persona\n");
+        printf("0. Salir\n");
+        printf("------------------------------\n");
+        printf("Opcion: ");
+        scanf("%d", &opcion);
+        getchar();
+
+        switch (opcion) 
+        {
+            case 1:
+                general = capturarPersona(general);
+                break;
+
+            case 2:
+                mostrarPersonas(general, "Lista General");
+                break;
+            
+            case 3:
+                listaNormal = NULL;
+                listaPreferente = NULL;
+                dividirListas(general, &listaNormal, &listaPreferente);
+                printf("Se dividio la lista en Normal y Preferente.\n");
+                break;
+
+            case 4:
+                mostrarPersonas(listaNormal, "Lista Normal");
+                mostrarPersonas(listaPreferente, "Lista Preferente");
+                break;
+
+            case 5:
+                general = eliminarPersona(general);
+                break;
+
+            case 0:
+                printf("Saliendo...\n");
+                break;
+
+            default:
+                printf("Opcion invalida\n");
+        }
+    } while (opcion != 0);
+
+    return 0;
+}
